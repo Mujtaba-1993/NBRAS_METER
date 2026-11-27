@@ -11,7 +11,7 @@ MODEL = os.environ.get("TTS_MODEL", "gemini-2.5-flash-preview-tts")
 VOICE = os.environ.get("TTS_VOICE", "Puck")
 # (block text, source start sec, max source sec available)
 BLOCKS = [
-    ("شوفوا هالرجّال! ماسك الخرطوم ويرش الشبّاك بكل قوّته… تتوقعون كم قطرة بتدخل؟", 0.0, 9.0),
+    ("شوفوا قوّة الموية على الشبّاك… تتوقعون كم قطرة بتدخل؟", 0.0, 9.0),
     ("يالله ندخل… الحين نشوف!", 9.2, 4.5),
     ("الله الله! الموية تضرب من برّا… ومن داخل؟ ولا قطرة!", 14.0, 6.0),
     ("الزوايا ناشفة، المفصلات ناشفة… هذا مو شبّاك، هذي خزنة!", 20.0, 12.0),
@@ -24,7 +24,7 @@ A young Saudi man from Dammam, a playful sports-style commentator reacting to a 
 ## DIRECTOR'S NOTES
 Accent: native Saudi Gulf (Khaleeji, Eastern Province) dialect from the first word to the last.
 Never Levantine, never Egyptian, never Modern Standard Arabic.
-Pronounce ق as a hard "g" like Saudis in casual speech (قطرة = gatra, قوّته = guwwateh).
+Pronounce ق as a hard "g" like Saudis in casual speech (قطرة = gatra, قوّة = guwwa).
 Energy: excited and fun, natural pauses at "…" and between paragraphs.
 
 ## TRANSCRIPT
