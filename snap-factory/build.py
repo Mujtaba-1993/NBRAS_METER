@@ -33,8 +33,7 @@ def probe_dur(path):
 def tts(text, wav):
     if os.path.exists(wav):
         return
-    prompt = ("اقرأ النص التالي بلهجة سعودية خليجية من المنطقة الشرقية، بصوت رجل واثق ودافي، "
-              "إيقاع سريع وطبيعي مثل مقطع سناب، بدون مبالغة:\n" + text)
+    prompt = text  # script only: any instruction text here gets read aloud
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
