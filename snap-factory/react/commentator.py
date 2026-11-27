@@ -12,11 +12,23 @@ VOICE = os.environ.get("TTS_VOICE", "Puck")
 # (block text, source start sec, max source sec available)
 BLOCKS = [
     ("شوفوا هالرجّال! ماسك الخرطوم ويرش الشبّاك بكل قوّته… تتوقعون كم قطرة بتدخل؟", 0.0, 9.0),
-    ("يلّا ندخل… لحظة الحقيقة!", 9.2, 4.5),
-    ("يا سلااام! الموية تضرب من برا… ومن داخل؟ ولا قطرة!", 14.0, 6.0),
+    ("يالله ندخل… الحين نشوف!", 9.2, 4.5),
+    ("الله الله! الموية تضرب من برّا… ومن داخل؟ ولا قطرة!", 14.0, 6.0),
     ("الزوايا ناشفة، المفصلات ناشفة… هذا مو شبّاك، هذي خزنة!", 20.0, 12.0),
-    ("تبي شبّاك مثله؟ النبراس للألمنيوم، كلّمهم واتساب.", None, None),  # over end card
+    ("تبي شبّاك مثله؟ النِّبراس للألمنيوم، كلّمهم واتساب.", None, None),  # over end card
 ]
+# Style notes kept in a separate section; only the TRANSCRIPT is spoken.
+DIRECTION = """# AUDIO PROFILE
+A young Saudi man from Dammam, a playful sports-style commentator reacting to a video.
+
+## DIRECTOR'S NOTES
+Accent: native Saudi Gulf (Khaleeji, Eastern Province) dialect from the first word to the last.
+Never Levantine, never Egyptian, never Modern Standard Arabic.
+Pronounce ق as a hard "g" like Saudis in casual speech (قطرة = gatra, قوّته = guwwateh).
+Energy: excited and fun, natural pauses at "…" and between paragraphs.
+
+## TRANSCRIPT
+"""
 END_MIN = 3.0
 
 
@@ -41,7 +53,7 @@ def dur(p):
 def tts(wav):
     if os.path.exists(wav):
         return
-    text = "\n\n".join(b[0] for b in BLOCKS)
+    text = DIRECTION + "\n\n".join(b[0] for b in BLOCKS)
     d = api(MODEL, [{"text": text}], {"generationConfig": {
         "responseModalities": ["AUDIO"],
         "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}})
