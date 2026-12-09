@@ -236,7 +236,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٣٣</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٣٤</span></div>
   </header>
 
   <div class="layout">
@@ -925,11 +925,11 @@ const EN_STYLE={slide2:'Sliding, 2 leaves',slide3:'Sliding, 3 leaves',slide4:'Sl
 const EN_COLOR={white:'White',black:'Black',bronze:'Bronze',champagne:'Champagne',wood:'Wood',grey:'Grey'};
 const enTitle=it=>it.en||EN_T[it.tp]||it.t;
 const enQty=it=>it.eu==='m²'?area(it):(it.u==='pc'?(+it.pc||0):pcs(it));
-const enUnit=(it,per)=>{ const o=(per!=null&&it.tw)?per:it.rt; if(it.eu==='m²') return o; if(it.u==='m2'){ const a=area(it)/Math.max(1,pcs(it)); return Math.round(a*o); } return Math.round(o); };
-const enAmt=(it,per)=>enUnit(it,per)*enQty(it);
-function enTot(per){ const sub=Q.items.reduce((a,it)=>a+enAmt(it,per),0); const d=Q.dsc.t==='pct'?sub*(+Q.dsc.v||0)/100:(+Q.dsc.v||0); const disc=Math.min(Math.max(d,0),sub); const net=sub-disc; return {sub,disc,net,vat:net*VAT,grand:net*(1+VAT)}; }
+const enUnit=(it,per,dper)=>{ const o=(per!=null&&it.tw)?per:(dper!=null&&it.td)?dper:it.rt; if(it.eu==='m²') return o; if(it.u==='m2'){ const a=area(it)/Math.max(1,pcs(it)); return Math.round(a*o); } return Math.round(o); };
+const enAmt=(it,per,dper)=>enUnit(it,per,dper)*enQty(it);
+function enTot(per,dper){ const sub=Q.items.reduce((a,it)=>a+enAmt(it,per,dper),0); const d=Q.dsc.t==='pct'?sub*(+Q.dsc.v||0)/100:(+Q.dsc.v||0); const disc=Math.min(Math.max(d,0),sub); const net=sub-disc; return {sub,disc,net,vat:net*VAT,grand:net*(1+VAT)}; }
 const fmtN=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
-function enTiers(){ return (Q.tiers||[]).map(t=>({n:t.n,r:t.r,th:t.th,door:t.door,...enTot(t.r)})); }
+function enTiers(){ return (Q.tiers||[]).map(t=>({n:t.n,r:t.r,th:t.th,door:t.door,dr:t.dr,...enTot(t.r,t.dr)})); }
 const EN_TERMS=[
  ['1. Site inspection and measurements',['First-stage measurements are provided free of charge once the client contacts us.','Final measurements are approved by the client before fabrication starts.','Production starts only after the contract is signed and the first payment is received.']],
  ['2. Purchase of materials and supply',['The Establishment purchases materials only after the contract is signed and the first payment is received.','All materials conform to the agreed standard specifications.','Accessories and components are covered by the warranty periods stated in section 8.','The client is notified when materials arrive and an execution schedule is agreed.']],
@@ -956,7 +956,7 @@ function pdfBlocksEN(){
   B.push(`<div class="tot"><div><span>Total before VAT</span><span>${fmtN(t.sub)} SAR</span></div>${t.disc?`<div><span>Discount</span><span>− ${fmtN(t.disc)} SAR</span></div>`:''}
     <div><span>Net amount</span><span>${fmtN(t.net)} SAR</span></div><div><span>VAT 15%</span><span>${fmtN(t.vat)} SAR</span></div>
     <div class="g"><span>Total</span><span>${fmtN(t.grand)} SAR</span></div></div>`);
-  if(tiers.length) B.push(`<div><h3 style="margin-bottom:8px">Available options</h3><div class="pkt">${tiers.map((x,i)=>`<div class="${i===(Q.tierSel??1)?'rec':''}"><b>${esc(x.n)}${i===(Q.tierSel??1)?' · quoted above':''}</b><div class="p">${fmtN(x.grand)} SAR</div><div style="font-size:10px;color:#5d6b78">incl. VAT</div><ul><li>Glazed windows at ${fmtN(x.r)} SAR per m²</li>${x.th?`<li>Window profiles ${esc(x.th)} mm thick</li>`:''}${x.door?`<li>${esc(x.door)}</li>`:''}</ul></div>`).join('')}</div></div>`);
+  if(tiers.length) B.push(`<div><h3 style="margin-bottom:8px">Available options</h3><div class="pkt">${tiers.map((x,i)=>`<div class="${i===(Q.tierSel??1)?'rec':''}"><b>${esc(x.n)}${i===(Q.tierSel??1)?' · quoted above':''}</b><div class="p">${fmtN(x.grand)} SAR</div><div style="font-size:10px;color:#5d6b78">incl. VAT</div><ul><li>Glazed windows at ${fmtN(x.r)} SAR per m²</li>${x.dr?`<li>Doors at ${fmtN(x.dr)} SAR per m²</li>`:''}${x.th?`<li>Window profiles ${esc(x.th)} mm thick</li>`:''}${x.door?`<li>${esc(x.door)}</li>`:''}</ul></div>`).join('')}</div></div>`);
   (Q.enSpec||[]).forEach(([hd,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(hd)}</h3>${ls.map(l=>`<p>• ${esc(l)}</p>`).join('')}</div>`));
   B.push(`<h3>Designs and specifications</h3>`);
   Q.items.forEach((it,i)=>{
