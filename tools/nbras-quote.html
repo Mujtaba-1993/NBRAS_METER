@@ -223,6 +223,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
 .ib{font:inherit;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
 .ib.del{color:var(--bad)} .ib.wide{width:auto;padding:0 10px}
 .item-h{flex-wrap:nowrap} .item-h input.title{min-width:0}
+.pg.en{direction:ltr;text-align:left}.pg.en th{text-align:left}.pg.en .terms p{text-align:left}.pg.en .hero div span{text-align:left}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -235,7 +236,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٢٦</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٢٨</span></div>
   </header>
 
   <div class="layout">
@@ -319,6 +320,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <div class="card">
           <div class="hd"><h2>عرض السعر PDF</h2><span class="small muted">بشعارك، كل التصاميم، المقاسات، المواصفات والباقات</span></div>
           <div class="row">
+            <label class="row small" style="gap:6px">لغة العرض<select id="qLang" style="width:auto"><option value="ar">عربي</option><option value="en">English</option></select></label>
             <button class="btn" id="pdfPreview">معاينة الـ PDF</button>
             <button class="btn o" id="pdfSave">تحميل PDF</button>
           </div>
@@ -400,6 +402,8 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
             <label class="f">الجوال<input id="s_phone"></label>
             <label class="f">الرقم الضريبي<input id="s_vat"></label>
             <label class="f">رابط الموقع (للعرض التفاعلي)<input id="s_site" dir="ltr"></label>
+            <label class="f">اسم المؤسسة بالإنجليزي<input id="s_nameEn" dir="ltr"></label>
+            <label class="f">العنوان بالإنجليزي<input id="s_addrEn" dir="ltr"></label>
           </div>
           <label class="f">رسالة إرسال العرض — {الاسم} {الرقم} {المشروع} {الرابط} {رابط_التصاميم} {من} {الإجمالي}<textarea id="s_tplSend" rows="7"></textarea></label>
         </div>
@@ -463,7 +467,7 @@ const DEF={
   pk:[{n:'اقتصادي',m:0.88,md:0.9,d:'شبابيك بسماكة ١.٥ مم|أبواب بسماكة ٢ مم|إكسسوارات قياسية',rec:false},
       {n:'قياسي',m:1,md:1,d:'شبابيك بسماكة ١.٨ مم|أبواب ٣ مم بتصاميم ستاندر|إكسسوارات إيطالية راقني',rec:true},
       {n:'مميّز',m:1.18,md:1.12,d:'شبابيك ٢ مم مع كبس الفريمات بالضغط الهوائي|أبواب ٣ مم بتصاميم عصرية + دفاش مجاناً|ضمان يصل إلى ٢٠ سنة',rec:false}],
-  co:{name:'مؤسسة النبراس للحدادة والألمنيوم',addr:'الدمام — حي الخضرية',phone:'0599942154',vat:'300510567800003',site:'https://whimsical-basbousa-d1fe9c.netlify.app/'},
+  co:{name:'مؤسسة النبراس للحدادة والألمنيوم',addr:'الدمام — حي الخضرية',nameEn:'Al Nibras Establishment for Blacksmithing and Aluminium',addrEn:'Dammam – Al Khudhriyah',phone:'0599942154',vat:'300510567800003',site:'https://whimsical-basbousa-d1fe9c.netlify.app/'},
   fuDays:2,
   fuSeq:[
    {d:2,disc:0,tpl:"هلا {الاسم} 👋\nحبيت أطمّن إذا اطلعت على عرض السعر رقم {الرقم} لمشروع {المشروع}؟\nإذا عندك أي سؤال عن الباقات أو التصاميم أنا حاضر."},
@@ -813,8 +817,10 @@ const waUrl=(phone,text)=>`https://wa.me/${normPhone(phone)}?text=${encodeURICom
 function fill(tpl,map){return Object.entries(map).reduce((s,[k,v])=>s.split('{'+k+'}').join(v),tpl).replace(/\n{3,}/g,'\n\n');}
 let msgDirty=false, lastLink='', lastPick='';
 $('waMsg').oninput=()=>{msgDirty=true; updWa();};
+$('qLang').onchange=e=>{ Q.lang=e.target.value; readyPdf=null; ['pdfSave','dlgSave'].forEach(id=>$(id).textContent='تحميل PDF'); saveDraft(); };
 $('usePick').onchange=e=>{Q.usePick=e.target.checked; msgDirty=false; refreshSend(); saveDraft();};
 async function refreshSend(){
+  $('qLang').value=Q.lang||'ar';
   $('usePick').checked=!!Q.usePick;
   if(!Q.items.length){$('offerLink').textContent='أضف بنود أولاً.'; $('openOffer').setAttribute('aria-disabled','true'); return;}
   lastLink=await offerLink(); lastPick=Q.usePick?await pickLink():'';
@@ -912,10 +918,61 @@ function pdfBlocks(){
   return B;
 }
 // QR code (scan from the printed or forwarded PDF); empty if the library did not load
+/* ===== English quotation (client-facing) ===== */
+const EN_T={slide2:'Sliding window',slide15:'Sliding window',slide18:'Sliding window',slide25:'Sliding window',flap:'Awning (top-hung) window',fixed:'Fixed glazed window',ext:'Aluminium door',inner:'Aluminium door',wc:'Aluminium door',nobrm:'Aluminium door',dafash:'Door closer',dblaction:'Double-action arm',georgina:'Glass blinds'};
+const enTitle=it=>it.en||EN_T[it.tp]||it.t;
+const enQty=it=>it.eu==='m²'?area(it):(it.u==='pc'?(+it.pc||0):pcs(it));
+const enUnit=(it,per)=>{ const o=(per!=null&&it.tw)?per:it.rt; if(it.eu==='m²') return o; if(it.u==='m2'){ const a=area(it)/Math.max(1,pcs(it)); return Math.round(a*o); } return Math.round(o); };
+const enAmt=(it,per)=>enUnit(it,per)*enQty(it);
+function enTot(per){ const sub=Q.items.reduce((a,it)=>a+enAmt(it,per),0); const d=Q.dsc.t==='pct'?sub*(+Q.dsc.v||0)/100:(+Q.dsc.v||0); const disc=Math.min(Math.max(d,0),sub); const net=sub-disc; return {sub,disc,net,vat:net*VAT,grand:net*(1+VAT)}; }
+const fmtN=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+function enTiers(){ return (Q.tiers||[]).map(t=>({n:t.n,r:t.r,...enTot(t.r)})); }
+const EN_TERMS=[
+ ['1. Site inspection and measurements',['First-stage measurements are provided free of charge once the client contacts us.','Final measurements are approved by the client before fabrication starts.','Production starts only after the contract is signed and the first payment is received.']],
+ ['2. Purchase of materials and supply',['The Establishment purchases materials only after the contract is signed and the first payment is received.','All materials conform to the agreed standard specifications.','Accessories and components are covered by the warranty periods stated in section 8.','The client is notified when materials arrive and an execution schedule is agreed.']],
+ ['3. Payment terms',['#Windows','First payment (50%) on signing: fabrication of frames, installation and fixing on site, and preparation of all doors in the workshop before glass is ordered.','Second payment (40%) when frames are ready: ordering and preparing the glass.','Final payment (10%) on receipt of the glass, ready for final installation.','#Doors','First payment (50%) on signing: fabrication and full preparation of the doors for installation.','Final payment (50%) before the doors are released for final installation.','If the client delays any payment, the Establishment may suspend work until full payment, with no time compensation to the client.']],
+ ['4. Variations after signing',['Variations requested within 48 hours of signing are free of charge.','After 48 hours, additional charges apply to: changing the installation method (with or without flange); changing the aluminium colour or finish after approval; changing window or door sizes (enlarging or reducing).','The client bears any cost difference resulting from variations after that period.']],
+ ['5. Execution period',['The project is executed within 90 days from the contract signing date.','If the client delays payments beyond 90 days, an extra 30-day grace period is given to settle the account.','If payment is not made within the grace period, prices are recalculated at current raw-material prices and the client bears the difference in full.']],
+ ['6. Cancellation',['#Before materials are purchased:','>10% of the invoice total is deducted as an administrative fee.','>VAT is deducted as it has been paid to the State.','#After materials are purchased:','>The contract cannot be cancelled and the client pays the full amount.']],
+ ['7. Establishment rights on non-payment',['If the client delays payment on the agreed dates, the Establishment may:','>Stop work immediately until full payment.','>Recover products that have not been fully paid for.','>Charge the client any extra costs caused by the delay, such as increases in glass or accessory prices.']]
+];
+function pdfBlocksEN(){
+  const B=[], t=enTot(), tiers=enTiers();
+  B.push(`<div class="hero"><div><span>Quotation to</span><b>${esc(Q.c.n||'—')}</b></div><div><span>Project</span><b>${esc(Q.project||'—')}</b></div>
+    <div><span>In reply to</span><b>${esc(Q.rfq||'—')}</b></div><div><span>Date · validity · currency</span><b>${esc(Q.d)} · 15 days · SAR</b></div></div>`);
+  B.push(`<h3>Bill of quantities and prices</h3>`);
+  const rows=[]; let lastSec='', lastPar='';
+  Q.items.forEach(it=>{
+    if(it.sec&&it.sec!==lastSec){ rows.push({w:1,h:`<tr><td colspan="6" style="background:#e9ecf5;font-weight:600;color:#2b2f8f">${esc(it.sec)}</td></tr>`}); lastSec=it.sec; lastPar=''; }
+    if(it.par&&it.par!==lastPar){ rows.push({w:2.2,h:`<tr><td colspan="6" style="font-size:10px;color:#3d4955;background:#f6f7fa">${esc(it.par)}</td></tr>`}); lastPar=it.par; }
+    const q=enQty(it), f=enUnit(it);
+    rows.push({w:1.3,h:`<tr><td>${esc(it.no??'')}</td><td>${esc(enTitle(it))}${it.dwg?`<div style="font-size:9.5px;color:#7a8794">Drawing ${esc(it.dwg)}</div>`:''}</td><td>${fmtN(q)}</td><td>${esc(it.eu||'Nos')}</td><td>${fmtN(f)}</td><td>${fmtN(f*q)}</td></tr>`});
+  });
+  let chunk=[], wt=0; const head=`<thead><tr><th style="width:6%">No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:7%">Unit</th><th style="width:14%">Unit rate (SAR)</th><th style="width:14%">Amount (SAR)</th></tr></thead>`;
+  const flush=()=>{ if(chunk.length) B.push(`<table>${head}<tbody>${chunk.map(r=>r.h).join('')}</tbody></table>`); chunk=[]; wt=0; };
+  rows.forEach(r=>chunk.push(r)); flush();
+  B.push(`<div class="tot"><div><span>Total before VAT</span><span>${fmtN(t.sub)}</span></div>${t.disc?`<div><span>Discount</span><span>− ${fmtN(t.disc)}</span></div>`:''}
+    <div><span>Net amount</span><span>${fmtN(t.net)}</span></div><div><span>VAT 15%</span><span>${fmtN(t.vat)}</span></div>
+    <div class="g"><span>Total (SAR)</span><span>${fmtN(t.grand)}</span></div></div>`);
+  if(tiers.length) B.push(`<div><h3 style="margin-bottom:6px">Window pricing options (glazed windows, rate per m²)</h3><table><thead><tr><th>Option</th><th>Rate per m²</th><th>Net (SAR)</th><th>VAT 15%</th><th>Total (SAR)</th></tr></thead><tbody>${tiers.map((x,i)=>`<tr><td>${esc(x.n)}${i===(Q.tierSel??1)?' <b>(quoted above)</b>':''}</td><td>${fmtN(x.r)}</td><td>${fmtN(x.net)}</td><td>${fmtN(x.vat)}</td><td>${fmtN(x.grand)}</td></tr>`).join('')}</tbody></table></div>`);
+  B.push('<div data-break></div>');
+  B.push(`<div><h3 style="font-size:15px">Technical basis, assembly method and warranty</h3></div>`);
+  (Q.enSpec||[]).forEach(([h,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(h)}</h3>${ls.map(l=>`<p>• ${esc(l)}</p>`).join('')}</div>`));
+  B.push('<div data-break></div>');
+  B.push(`<div><h3 style="font-size:15px">Contract terms – ${esc(S.co.nameEn||S.co.name)}</h3><div class="terms"><p><b>Introduction:</b> This agreement is made between ${esc(S.co.nameEn||S.co.name)} ("the Establishment") and ${esc(Q.c.n||'the client')} ("the Client"), to define the rights and obligations of both parties so that the project is executed to the required quality under the agreed terms.</p></div></div>`);
+  EN_TERMS.forEach(([h,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(h)}</h3>${ls.map(l=>l.startsWith('#')?`<p style="margin-top:4px"><b>${esc(l.slice(1))}</b></p>`:l.startsWith('>')?`<p style="padding-left:16px">◦ ${esc(l.slice(1))}</p>`:`<p>• ${esc(l)}</p>`).join('')}</div>`));
+  B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">Acknowledgement</h3><p>By signing this agreement, both parties confirm that they have read all clauses and agree to them without reservation.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:14px"><div><b>First party (${esc(S.co.nameEn||S.co.name)})</b><p style="margin-top:14px">Name: ____________________</p><p style="margin-top:10px">Signature: ____________________</p><p style="margin-top:10px">Date: ____________________</p></div>
+    <div><b>Second party (Client)</b><p style="margin-top:14px">Name: ____________________</p><p style="margin-top:10px">Signature: ____________________</p><p style="margin-top:10px">Date: ____________________</p></div></div></div>`);
+  return B;
+}
+
 function qrImg(url){ try{ if(!window.QRCode) return ''; const d=document.createElement('div'); const big=url.length>200; new QRCode(d,{text:url,width:big?760:360,height:big?760:360,correctLevel:QRCode.CorrectLevel.L});
   const c=d.querySelector('canvas'); return c?`<img src="${c.toDataURL('image/png')}" alt="باركود العرض" style="width:${big?190:96}px;height:auto;background:#fff;padding:4px;border-radius:6px">`:''; }catch{ return ''; } }
-function pageEl(title){
-  const p=document.createElement('div'); p.className='pg';
+function pageEl(title,en){
+  const p=document.createElement('div'); p.className='pg'+(en?' en':'');
+  if(en){ p.innerHTML=`<div class="ph"><img src="${LOGO}" alt=""><div class="co"><b>${esc(S.co.nameEn||S.co.name)}</b><span>${esc(S.co.addrEn||S.co.addr)} · ${esc(S.co.phone)}</span></div><div class="qn" style="text-align:right"><b>QUOTATION</b>${esc(Q.n)}<br>${esc(Q.d)}</div></div>
+    <div class="pb"></div><div class="pf"><span>VAT No. ${esc(S.co.vat)}</span><span class="pn"></span></div>`; return p; }
   p.innerHTML=`<div class="ph"><img src="${LOGO}" alt=""><div class="co"><b>${esc(S.co.name)}</b><span>${esc(S.co.addr)} · ${esc(S.co.phone)}</span></div><div class="qn"><b>${esc(title||'عرض سعر')}</b>${esc(Q.n)}<br>${esc(Q.d)}</div></div>
     <div class="pb"></div><div class="pf"><span>الرقم الضريبي ${esc(S.co.vat)}</span><span class="pn"></span></div>`;
   return p;
@@ -924,14 +981,30 @@ async function buildPages(blocks,title){
   await refreshSend().catch(()=>{});
   try{await document.fonts.ready}catch{}
   const stage=$('pdfStage'); stage.innerHTML='';
-  const pages=[]; let pg=pageEl(title); stage.append(pg); pages.push(pg);
-  for(const html of (blocks||pdfBlocks())){
-    const body=pg.querySelector('.pb'); const t=document.createElement('div'); t.innerHTML=html; const el=t.firstElementChild||t;
-    if(el.hasAttribute&&el.hasAttribute('data-break')){ if(body.children.length){ pg=pageEl(title); stage.append(pg); pages.push(pg); } continue; }
-    body.append(el);
-    if(body.scrollHeight>body.clientHeight+1 && body.children.length>1){ el.remove(); pg=pageEl(title); stage.append(pg); pages.push(pg); pg.querySelector('.pb').append(el); }
+  const EN=Q.lang==='en'&&!title;
+  const pages=[]; let pg=pageEl(title,EN); stage.append(pg); pages.push(pg);
+  const newPg=()=>{ pg=pageEl(title,EN); stage.append(pg); pages.push(pg); };
+  // place a block; tables split by rows across pages (header repeats), no orphan section headers
+  const place=el=>{
+    const body=pg.querySelector('.pb'); body.append(el);
+    const over=()=>body.scrollHeight>body.clientHeight+1;
+    if(!over()) return;
+    const tb=(el.tagName==='TABLE'&&el.tBodies[0])||null;
+    if(tb&&tb.rows.length>1){
+      const moved=[];
+      while(over()&&tb.rows.length>(body.children.length>1?0:1)){ const r=tb.rows[tb.rows.length-1]; moved.unshift(r); r.remove(); }
+      while(tb.rows.length>1&&tb.rows[tb.rows.length-1].cells.length===1&&tb.rows[tb.rows.length-1].cells[0].colSpan>1){ const r=tb.rows[tb.rows.length-1]; moved.unshift(r); r.remove(); }
+      if(!tb.rows.length) el.remove();
+      if(moved.length){ const nt=el.cloneNode(false); if(el.tHead) nt.append(el.tHead.cloneNode(true)); const nb=document.createElement('tbody'); moved.forEach(r=>nb.append(r)); nt.append(nb); newPg(); place(nt); return; }
+    }
+    if(body.children.length>1){ el.remove(); newPg(); pg.querySelector('.pb').append(el); }
+  };
+  for(const html of (blocks||(EN?pdfBlocksEN():pdfBlocks()))){
+    const t=document.createElement('div'); t.innerHTML=html; const el=t.firstElementChild||t;
+    if(el.hasAttribute&&el.hasAttribute('data-break')){ if(pg.querySelector('.pb').children.length) newPg(); continue; }
+    place(el);
   }
-  pages.forEach((p,i)=>p.querySelector('.pn').textContent=`صفحة ${arNum(i+1)} من ${arNum(pages.length)}`);
+  pages.forEach((p,i)=>p.querySelector('.pn').textContent=EN?`Page ${i+1} of ${pages.length}`:`صفحة ${arNum(i+1)} من ${arNum(pages.length)}`);
   return pages;
 }
 async function makePdf(){
@@ -957,7 +1030,7 @@ const DL_ERR={declined:'انلغى الحفظ أو انتهت نافذة الح�
 async function savePdf(btn){
   if(!Q.items.length){status('pdfStatus','أضف بنود أولاً.',true);return;}
   if(!downloads){status('pdfStatus','التحميل غير متاح في هذا العرض. افتح الأداة من claude.ai في المتصفح.',true);return;}
-  const fn=`عرض-سعر-${Q.n}${Q.c.n?'-'+Q.c.n.replace(/[\\/:*?"<>|]/g,''):''}.pdf`;
+  const fn=Q.lang==='en'?`Quotation-${Q.n}${Q.c.n?'-'+Q.c.n.replace(/[\\/:*?"<>|]/g,''):''}.pdf`:`عرض-سعر-${Q.n}${Q.c.n?'-'+Q.c.n.replace(/[\\/:*?"<>|]/g,''):''}.pdf`;
   if(readyPdf&&readyPdf.key===JSON.stringify(Q)){
     try{ await downloads.save({filename:fn,data:readyPdf.blob}); status('pdfStatus',`✓ انحفظ ${fn}. أرفقه للعميل في واتساب.`); }
     catch(e){ status('pdfStatus',DL_ERR[e?.code]||('ما انحفظ الملف ('+(e?.code||'خطأ')+'). افتح الأداة من المتصفح وحاول.'),true); }
@@ -1063,7 +1136,7 @@ const COST_DEF={
   bars:{
     slide:{frame:{'1.5':199,'1.8':238,'2.0':265,'2.5':331}, sash:{'1.5':91,'1.8':109.64,'2.0':122,'2.5':152}, hook:{'*':34.28}, meshf:{'*':41.28}, mull:{'*':138.18}},
     swing:{frame:{'1.5':84,'1.8':101,'2.0':111.8,'2.5':140}, sash:{'1.5':119,'1.8':143.03,'2.0':159,'2.5':199}, mull:{'*':138.18}},
-    door_b:{frame:{'2.0':280,'3.0':280.99}, sash:{'2.0':162,'3.0':225}, mull:{'*':218}},
+    door_b:{frame:{'2.0':280,'3.0':280.99}, sash:{'2.0':162,'3.0':225}, mull:{'*':218}, hook:{'*':34.28}},
     door_nb:{frame:{'2.0':200}, sash:{'2.0':130}, mull:{'*':130}}
   },
   bead:{'24':27.23,'18':32},
@@ -1225,7 +1298,7 @@ function renderSettings(){
     <td><input data-f="rt" type="number" min="0" value="${r.rt}" style="max-width:130px"></td></tr>`}).join('');
   $('pkRows').innerHTML=S.pk.map((p,i)=>`<tr data-i="${i}"><td><input data-f="n" value="${esc(p.n)}" style="min-width:90px"></td><td><input data-f="m" type="number" step="0.01" value="${p.m}" style="max-width:90px"></td>
     <td><input data-f="md" type="number" step="0.01" value="${p.md}" style="max-width:90px"></td><td><input data-f="d" value="${esc(p.d)}" style="min-width:260px"></td><td><input type="radio" name="rec" data-f="rec" ${p.rec?'checked':''} style="width:auto"></td></tr>`).join('');
-  [['s_name','name'],['s_addr','addr'],['s_phone','phone'],['s_vat','vat'],['s_site','site']].forEach(([id,k])=>$(id).value=S.co[k]||'');
+  [['s_name','name'],['s_addr','addr'],['s_phone','phone'],['s_vat','vat'],['s_site','site'],['s_nameEn','nameEn'],['s_addrEn','addrEn']].forEach(([id,k])=>$(id).value=S.co[k]||'');
   $('s_tplSend').value=S.tplSend;
   $('seqRows').innerHTML=S.fuSeq.map((s,i)=>`<div class="item" data-i="${i}" style="padding:12px;display:flex;flex-direction:column;gap:8px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
     <b style="align-self:end">الرسالة ${arNum(i+1)}</b><label class="f">بعد كم يوم من الإرسال<input data-f="d" type="number" min="1" value="${s.d}"></label><label class="f">الخصم ٪<input data-f="disc" type="number" min="0" max="50" step="0.5" value="${s.disc}"></label></div>
@@ -1235,7 +1308,7 @@ function renderSettings(){
 $('saveSet').onclick=async()=>{
   document.querySelectorAll('#rateRows tr').forEach(tr=>{S.rates[tr.dataset.tp]={u:tr.querySelector('[data-f=u]').value,rt:+tr.querySelector('[data-f=rt]').value||0}});
   document.querySelectorAll('#pkRows tr').forEach(tr=>{const p=S.pk[+tr.dataset.i]; p.n=tr.querySelector('[data-f=n]').value; p.m=+tr.querySelector('[data-f=m]').value||1; p.md=+tr.querySelector('[data-f=md]').value||1; p.d=tr.querySelector('[data-f=d]').value; p.rec=tr.querySelector('[data-f=rec]').checked;});
-  [['s_name','name'],['s_addr','addr'],['s_phone','phone'],['s_vat','vat'],['s_site','site']].forEach(([id,k])=>S.co[k]=$(id).value.trim());
+  [['s_name','name'],['s_addr','addr'],['s_phone','phone'],['s_vat','vat'],['s_site','site'],['s_nameEn','nameEn'],['s_addrEn','addrEn']].forEach(([id,k])=>S.co[k]=$(id).value.trim());
   S.tplSend=$('s_tplSend').value; S.sample=false;
   document.querySelectorAll('#seqRows [data-i]').forEach(r=>{const s=S.fuSeq[+r.dataset.i]; s.d=+r.querySelector('[data-f=d]').value||1; s.disc=Math.max(0,+r.querySelector('[data-f=disc]').value||0); s.tpl=r.querySelector('[data-f=tpl]').value;});
   const ok=await persistSettings(); $('setNote').textContent=ok?'تم الحفظ ✓ — البنود الجديدة تاخذ الأسعار الجديدة (البنود الحالية سعرها من خطوة السعر).':'انحفظ في هذا الجهاز فقط.';
