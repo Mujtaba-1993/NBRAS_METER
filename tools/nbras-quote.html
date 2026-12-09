@@ -236,7 +236,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٢٨</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٢٩</span></div>
   </header>
 
   <div class="layout">
@@ -555,7 +555,7 @@ function draw(it,pkIdx,mono,mini){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(st.l)} ${r0[0]}×${r0[1]}">
     <rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#DCE7EC" opacity=".6"/>${p}
     <rect x="${left+fw/2}" y="${top+fw/2}" width="${Math.max(dw-fw,1)}" height="${Math.max(dh-fw,1)}" fill="none" stroke="${c}" stroke-width="${fw}"/>
-    ${mini?'':`<text x="150" y="${H-6}" text-anchor="middle" font-size="12" fill="${dimc}" font-family="IBM Plex Sans Arabic,sans-serif">${r0[0]} × ${r0[1]} سم</text>`}</svg>`;
+    ${mini?'':`<text x="150" y="${H-6}" text-anchor="middle" font-size="12" fill="${dimc}" font-family="IBM Plex Sans Arabic,sans-serif">${Q&&Q.lang==='en'&&mono?`${Math.round(r0[0]*10)} × ${Math.round(r0[1]*10)} mm`:`${r0[0]} × ${r0[1]} سم`}</text>`}</svg>`;
 }
 
 /* ================= navigation ================= */
@@ -920,6 +920,8 @@ function pdfBlocks(){
 // QR code (scan from the printed or forwarded PDF); empty if the library did not load
 /* ===== English quotation (client-facing) ===== */
 const EN_T={slide2:'Sliding window',slide15:'Sliding window',slide18:'Sliding window',slide25:'Sliding window',flap:'Awning (top-hung) window',fixed:'Fixed glazed window',ext:'Aluminium door',inner:'Aluminium door',wc:'Aluminium door',nobrm:'Aluminium door',dafash:'Door closer',dblaction:'Double-action arm',georgina:'Glass blinds'};
+const EN_STYLE={slide2:'Sliding, 2 leaves',slide3:'Sliding, 3 leaves',slide4:'Sliding, 4 leaves',swing1:'Casement, 1 leaf',swing2:'Casement, 2 leaves',flap:'Top-hung (awning)',slideflap:'Sliding + top-hung',fixed:'Fixed',arch:'Arched',d1:'Single-leaf door',d2:'Double-leaf door',d1top:'Single leaf + fanlight',d1side:'Single leaf + side glass',d2arch:'Double leaf + arch',dslide:'Sliding door'};
+const EN_COLOR={white:'White',black:'Black',bronze:'Bronze',champagne:'Champagne',wood:'Wood',grey:'Grey'};
 const enTitle=it=>it.en||EN_T[it.tp]||it.t;
 const enQty=it=>it.eu==='m²'?area(it):(it.u==='pc'?(+it.pc||0):pcs(it));
 const enUnit=(it,per)=>{ const o=(per!=null&&it.tw)?per:it.rt; if(it.eu==='m²') return o; if(it.u==='m2'){ const a=area(it)/Math.max(1,pcs(it)); return Math.round(a*o); } return Math.round(o); };
@@ -938,26 +940,28 @@ const EN_TERMS=[
 ];
 function pdfBlocksEN(){
   const B=[], t=enTot(), tiers=enTiers();
-  B.push(`<div class="hero"><div><span>Quotation to</span><b>${esc(Q.c.n||'—')}</b></div><div><span>Project</span><b>${esc(Q.project||'—')}</b></div>
-    <div><span>In reply to</span><b>${esc(Q.rfq||'—')}</b></div><div><span>Date · validity · currency</span><b>${esc(Q.d)} · 15 days · SAR</b></div></div>`);
-  B.push(`<h3>Bill of quantities and prices</h3>`);
-  const rows=[]; let lastSec='', lastPar='';
-  Q.items.forEach(it=>{
-    if(it.sec&&it.sec!==lastSec){ rows.push({w:1,h:`<tr><td colspan="6" style="background:#e9ecf5;font-weight:600;color:#2b2f8f">${esc(it.sec)}</td></tr>`}); lastSec=it.sec; lastPar=''; }
-    if(it.par&&it.par!==lastPar){ rows.push({w:2.2,h:`<tr><td colspan="6" style="font-size:10px;color:#3d4955;background:#f6f7fa">${esc(it.par)}</td></tr>`}); lastPar=it.par; }
-    const q=enQty(it), f=enUnit(it);
-    rows.push({w:1.3,h:`<tr><td>${esc(it.no??'')}</td><td>${esc(enTitle(it))}${it.dwg?`<div style="font-size:9.5px;color:#7a8794">Drawing ${esc(it.dwg)}</div>`:''}</td><td>${fmtN(q)}</td><td>${esc(it.eu||'Nos')}</td><td>${fmtN(f)}</td><td>${fmtN(f*q)}</td></tr>`});
+  B.push(`<div class="hero"><div><span>Client</span><b>${esc(Q.c.n||'—')}</b></div><div><span>Project</span><b>${esc(Q.project||'—')}</b></div>
+    <div><span>In reply to</span><b>${esc(Q.rfq||'—')}</b></div><div><span>Validity</span><b>15 days from ${esc(Q.d)} · prices in SAR</b></div></div>`);
+  B.push(`<h3>Summary of items</h3>`);
+  const rows=[]; let lastSec='';
+  Q.items.forEach((it,i)=>{
+    if(it.sec&&it.sec!==lastSec){ rows.push(`<tr><td colspan="6" style="background:#e9ecf5;font-weight:600;color:#2b2f8f">${esc(it.sec)}</td></tr>`); lastSec=it.sec; }
+    const q=enQty(it), f=enUnit(it), st=it.u==='pc'?'':stOf(it).l;
+    rows.push(`<tr><td>${esc(it.no??code(it,i))}</td><td>${esc(enTitle(it))}<div style="font-size:10px;color:#5d6b78">${esc(EN_STYLE[it.s]||'')} · ${esc(EN_COLOR[it.cl]||'')}${it.th?` · ${it.th} mm`:''}${it.dwg?` · Dwg ${esc(it.dwg)}`:''}</div></td><td>${fmtN(q)}</td><td>${it.eu==='m²'?'m²':'Nos'}</td><td>${fmtN(f)}</td><td>${fmtN(f*q)}</td></tr>`);
   });
-  let chunk=[], wt=0; const head=`<thead><tr><th style="width:6%">No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:7%">Unit</th><th style="width:14%">Unit rate (SAR)</th><th style="width:14%">Amount (SAR)</th></tr></thead>`;
-  const flush=()=>{ if(chunk.length) B.push(`<table>${head}<tbody>${chunk.map(r=>r.h).join('')}</tbody></table>`); chunk=[]; wt=0; };
-  rows.forEach(r=>chunk.push(r)); flush();
-  B.push(`<div class="tot"><div><span>Total before VAT</span><span>${fmtN(t.sub)}</span></div>${t.disc?`<div><span>Discount</span><span>− ${fmtN(t.disc)}</span></div>`:''}
-    <div><span>Net amount</span><span>${fmtN(t.net)}</span></div><div><span>VAT 15%</span><span>${fmtN(t.vat)}</span></div>
-    <div class="g"><span>Total (SAR)</span><span>${fmtN(t.grand)}</span></div></div>`);
-  if(tiers.length) B.push(`<div><h3 style="margin-bottom:6px">Window pricing options (glazed windows, rate per m²)</h3><table><thead><tr><th>Option</th><th>Rate per m²</th><th>Net (SAR)</th><th>VAT 15%</th><th>Total (SAR)</th></tr></thead><tbody>${tiers.map((x,i)=>`<tr><td>${esc(x.n)}${i===(Q.tierSel??1)?' <b>(quoted above)</b>':''}</td><td>${fmtN(x.r)}</td><td>${fmtN(x.net)}</td><td>${fmtN(x.vat)}</td><td>${fmtN(x.grand)}</td></tr>`).join('')}</tbody></table></div>`);
-  B.push('<div data-break></div>');
-  B.push(`<div><h3 style="font-size:15px">Technical basis, assembly method and warranty</h3></div>`);
-  (Q.enSpec||[]).forEach(([h,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(h)}</h3>${ls.map(l=>`<p>• ${esc(l)}</p>`).join('')}</div>`));
+  B.push(`<table><thead><tr><th style="width:6%">No.</th><th>Item</th><th style="width:8%">Qty</th><th style="width:7%">Unit</th><th style="width:14%">Unit rate (SAR)</th><th style="width:14%">Amount (SAR)</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+  B.push(`<div class="tot"><div><span>Total before VAT</span><span>${fmtN(t.sub)} SAR</span></div>${t.disc?`<div><span>Discount</span><span>− ${fmtN(t.disc)} SAR</span></div>`:''}
+    <div><span>Net amount</span><span>${fmtN(t.net)} SAR</span></div><div><span>VAT 15%</span><span>${fmtN(t.vat)} SAR</span></div>
+    <div class="g"><span>Total</span><span>${fmtN(t.grand)} SAR</span></div></div>`);
+  if(tiers.length) B.push(`<div><h3 style="margin-bottom:8px">Available options</h3><div class="pkt">${tiers.map((x,i)=>`<div class="${i===(Q.tierSel??1)?'rec':''}"><b>${esc(x.n)}${i===(Q.tierSel??1)?' · quoted above':''}</b><div class="p">${fmtN(x.grand)} SAR</div><div style="font-size:10px;color:#5d6b78">incl. VAT</div><ul><li>Glazed windows at ${fmtN(x.r)} SAR per m²</li><li>All other items as quoted</li></ul></div>`).join('')}</div></div>`);
+  (Q.enSpec||[]).forEach(([hd,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(hd)}</h3>${ls.map(l=>`<p>• ${esc(l)}</p>`).join('')}</div>`));
+  B.push(`<h3>Designs and specifications</h3>`);
+  Q.items.forEach((it,i)=>{
+    const r=`<table style="margin-top:6px"><thead><tr><th>#</th><th>Width (mm)</th><th>Height (mm)</th><th>Qty</th></tr></thead><tbody>${it.rows.map((x,j)=>`<tr><td>${j+1}</td><td>${Math.round(x[0]*10)}</td><td>${Math.round(x[1]*10)}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table>`;
+    B.push(`<div class="it"><div class="pic">${draw(it,null,true)}</div><div class="t">
+      <b>${esc(it.no??code(it,i))} · ${esc(enTitle(it))}</b><div class="meta">${esc(EN_STYLE[it.s]||'')} · ${esc(EN_COLOR[it.cl]||'')}${it.th?` · profile ${it.th} mm`:''}${it.dwg?` · Drawing ${esc(it.dwg)}`:''}</div>
+      <div class="meta">${fmtN(enQty(it))} ${it.eu==='m²'?'m²':'Nos'} · ${fmtN(area(it))} m² total · ${fmtN(enUnit(it))} SAR per ${it.eu==='m²'?'m²':'unit'}</div>${r}<div class="sp">${specHTML(specText(it,null))}</div></div></div>`);
+  });
   B.push('<div data-break></div>');
   B.push(`<div><h3 style="font-size:15px">Contract terms – ${esc(S.co.nameEn||S.co.name)}</h3><div class="terms"><p><b>Introduction:</b> This agreement is made between ${esc(S.co.nameEn||S.co.name)} ("the Establishment") and ${esc(Q.c.n||'the client')} ("the Client"), to define the rights and obligations of both parties so that the project is executed to the required quality under the agreed terms.</p></div></div>`);
   EN_TERMS.forEach(([h,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(h)}</h3>${ls.map(l=>l.startsWith('#')?`<p style="margin-top:4px"><b>${esc(l.slice(1))}</b></p>`:l.startsWith('>')?`<p style="padding-left:16px">◦ ${esc(l.slice(1))}</p>`:`<p>• ${esc(l)}</p>`).join('')}</div>`));
