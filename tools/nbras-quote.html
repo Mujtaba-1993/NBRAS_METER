@@ -236,7 +236,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٣٢</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٣٣</span></div>
   </header>
 
   <div class="layout">
@@ -946,11 +946,13 @@ function pdfBlocksEN(){
   B.push(`<h3>Summary of items</h3>`);
   const rows=[]; let lastSec='';
   Q.items.forEach((it,i)=>{
-    if(it.sec&&it.sec!==lastSec){ rows.push(`<tr><td colspan="6" style="background:#e9ecf5;font-weight:600;color:#2b2f8f">${esc(it.sec)}</td></tr>`); lastSec=it.sec; }
-    const q=enQty(it), f=enUnit(it), st=it.u==='pc'?'':stOf(it).l;
-    rows.push(`<tr><td>${esc(it.no??code(it,i))}</td><td>${esc(enTitle(it))}<div style="font-size:10px;color:#5d6b78">${esc(EN_STYLE[it.s]||'')} · ${esc(EN_COLOR[it.cl]||'')}${it.th?` · ${it.th} mm`:''}${it.dwg?` · Dwg ${esc(it.dwg)}`:''}</div></td><td>${fmtN(q)}</td><td>${it.eu==='m²'?'m²':'Nos'}</td><td>${fmtN(f)}</td><td>${fmtN(f*q)}</td></tr>`);
+    if(it.sec&&it.sec!==lastSec){ rows.push(`<tr><td colspan="8" style="background:#e9ecf5;font-weight:600;color:#2b2f8f">${esc(it.sec)}</td></tr>`); lastSec=it.sec; }
+    const q=enQty(it), f=enUnit(it), byM2=it.u==='m2'&&it.eu!=='m²', per=byM2?area(it)/Math.max(1,pcs(it)):null;
+    const meta=it.u==='pc'?(it.dwg?`Dwg ${esc(it.dwg)}`:''):`${esc(EN_STYLE[it.s]||'')} · ${esc(EN_COLOR[it.cl]||'')}${it.th?` · ${it.th} mm`:''}${it.dwg?` · Dwg ${esc(it.dwg)}`:''}`;
+    rows.push(`<tr><td>${esc(it.no??code(it,i))}</td><td>${esc(enTitle(it))}<div style="font-size:10px;color:#5d6b78">${meta}</div></td><td>${fmtN(q)}</td><td>${it.eu==='m²'?'m²':'Nos'}</td><td>${per!=null?fmtN(per):'—'}</td><td>${it.u==='m2'?fmtN(it.rt):'—'}</td><td>${fmtN(f)}</td><td>${fmtN(f*q)}</td></tr>`);
   });
-  B.push(`<table><thead><tr><th style="width:6%">No.</th><th>Item</th><th style="width:8%">Qty</th><th style="width:7%">Unit</th><th style="width:14%">Unit rate (SAR)</th><th style="width:14%">Amount (SAR)</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+  B.push(`<table><thead><tr><th style="width:5%">No.</th><th>Item</th><th style="width:6%">Qty</th><th style="width:6%">Unit</th><th style="width:9%">Area each (m²)</th><th style="width:9%">Rate (SAR/m²)</th><th style="width:12%">Unit price (SAR)</th><th style="width:13%">Amount (SAR)</th></tr></thead><tbody>${rows.join('')}</tbody></table>`);
+  B.push(`<div style="font-size:10.5px;color:#5d6b78">Unit price = area each × rate per m² (glass partitions are priced per m²). Amount = quantity × unit price.</div>`);
   B.push(`<div class="tot"><div><span>Total before VAT</span><span>${fmtN(t.sub)} SAR</span></div>${t.disc?`<div><span>Discount</span><span>− ${fmtN(t.disc)} SAR</span></div>`:''}
     <div><span>Net amount</span><span>${fmtN(t.net)} SAR</span></div><div><span>VAT 15%</span><span>${fmtN(t.vat)} SAR</span></div>
     <div class="g"><span>Total</span><span>${fmtN(t.grand)} SAR</span></div></div>`);
@@ -958,6 +960,7 @@ function pdfBlocksEN(){
   (Q.enSpec||[]).forEach(([hd,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(hd)}</h3>${ls.map(l=>`<p>• ${esc(l)}</p>`).join('')}</div>`));
   B.push(`<h3>Designs and specifications</h3>`);
   Q.items.forEach((it,i)=>{
+    if(it.u==='pc') return;
     const r=`<table style="margin-top:6px"><thead><tr><th>#</th><th>Width (mm)</th><th>Height (mm)</th><th>Qty</th></tr></thead><tbody>${it.rows.map((x,j)=>`<tr><td>${j+1}</td><td>${Math.round(x[0]*10)}</td><td>${Math.round(x[1]*10)}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table>`;
     B.push(`<div class="it"><div class="pic">${draw(it,null,true)}</div><div class="t">
       <b>${esc(it.no??code(it,i))} · ${esc(enTitle(it))}</b><div class="meta">${esc(EN_STYLE[it.s]||'')} · ${esc(EN_COLOR[it.cl]||'')}${it.th?` · profile ${it.th} mm`:''}${it.dwg?` · Drawing ${esc(it.dwg)}`:''}</div>
