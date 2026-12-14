@@ -242,7 +242,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٢</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٣</span></div>
   </header>
 
   <div class="layout">
@@ -328,6 +328,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
           <div class="row">
             <label class="row small" style="gap:6px">لغة العرض<select id="qLang" style="width:auto"><option value="ar">عربي</option><option value="en">English</option></select></label>
             <button class="btn" id="pdfPreview">معاينة الـ PDF</button>
+            <button class="btn q" id="ihBtn">تحميل التسعيرة التفاعلية (عداد ١٠ أيام)</button>
             <button class="btn o" id="pdfSave">تحميل PDF</button>
           </div>
           <div class="status" id="pdfStatus" hidden></div>
@@ -1090,6 +1091,61 @@ async function savePdf(btn){
 }
 $('pdfSave').onclick=e=>savePdf(e.currentTarget);
 $('dlgSave').onclick=e=>savePdf(e.currentTarget);
+/* ===== interactive quotation page: the same pages as the PDF, with a live offer counter on top ===== */
+async function interactiveHtml(){
+  const pages=await buildPages();
+  let css=''; for(const ss of document.styleSheets){ try{ for(const r of ss.cssRules){ if(r.selectorText&&r.selectorText.includes('.pg')) css+=r.cssText+'\n'; } }catch(e){} }
+  const D={t:Date.now(),vd:VALID(),n:Q.c.n||'',p:Q.c.p||'',q:Q.n};
+  const body=pages.map(p=>p.outerHTML.replace(/ data-href="[^"]*"/g,'')).join('\n');
+  const js=String.raw`
+const D=__D__;const $=id=>document.getElementById(id);const pad=n=>String(n).padStart(2,'0');
+const key='nb_q_'+D.t;
+async function clock(){ let base=Date.now(); if(/^https?:/.test(location.protocol)){ try{ const r=await fetch(location.pathname+'?_='+Math.random(),{method:'HEAD',cache:'no-store'}); const d=r.headers.get('date'); if(d) base=Date.parse(d)||base; }catch(e){} }
+  const p0=performance.now(); return ()=>base+(performance.now()-p0); }
+function fit(){ const z=Math.min(1,(document.documentElement.clientWidth-12)/794); document.querySelectorAll('.pg').forEach(p=>p.style.zoom=z); }
+(async()=>{
+  fit(); addEventListener('resize',fit);
+  const now=await clock(), oend=D.t+D.vd*86400000, dend=D.t+30*60000, ex=$('exp');
+  const hideDesigns=()=>{ document.querySelectorAll('.pg .pic').forEach(e=>{ e.innerHTML=''; }); };
+  const tick=()=>{ const l=oend-now();
+    if(l<=0){ ex.className='exp end'; ex.textContent='انتهت هذه التسعيرة'; document.getElementById('wrap').innerHTML='<div style="background:#fff;border-radius:16px;padding:28px;margin:12vh 14px;text-align:center"><h2>انتهت هذه التسعيرة</h2><p>تواصل معنا لإصدار تسعيرة جديدة.</p></div>'; return; }
+    const s=Math.floor(l/1000); ex.innerHTML='هذه التسعيرة تنتهي خلال <bdi>'+Math.floor(s/86400)+' يوم</bdi> <bdi dir="ltr">'+pad(Math.floor(s%86400/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)+'</bdi>';
+    if(now()>=dend) hideDesigns(); setTimeout(tick,1000); };
+  try{ if(localStorage.getItem(key)||now()>=dend) hideDesigns(); }catch(e){} tick();
+  const away=()=>document.body.classList.add('away'), back=()=>{ if(!document.hidden) document.body.classList.remove('away'); };
+  document.addEventListener('visibilitychange',()=>document.hidden?away():back()); addEventListener('blur',away); addEventListener('focus',back); addEventListener('pagehide',away);
+  ['contextmenu','selectstart','dragstart','copy','cut'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+  document.addEventListener('keydown',e=>{ const k=(e.key||'').toLowerCase(); if(k==='printscreen'||((e.ctrlKey||e.metaKey)&&['p','s','c'].includes(k))||(e.metaKey&&e.shiftKey)){ e.preventDefault(); away(); setTimeout(back,1500); } });
+  const txt=(D.n+'  '+D.p+'  '+D.q), svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><text x="20" y="120" transform="rotate(-24 160 100)" font-size="17" font-family="Tahoma,sans-serif" fill="#141a22">'+txt.replace(/[<&]/g,'')+'</text></svg>';
+  $('wm').style.backgroundImage='url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")';
+})();`.replace('__D__',JSON.stringify(D));
+  const doc=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>عرض سعر ${esc(Q.n)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>${css}
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body{margin:0;background:#7b8590;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
+.exp{position:sticky;top:0;z-index:60;background:#fff7ef;border-bottom:2px solid #e8812a;color:#141a22;text-align:center;font-size:.95rem;font-weight:700;padding:8px 12px;font-variant-numeric:tabular-nums}
+.exp.end{background:#f3dcd8;color:#b3372f;border-color:#b3372f}
+#wrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0 24px;transition:filter .15s}
+#wm{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.13}
+body.away #wrap,body.away #wm{filter:blur(24px);opacity:0}
+.pg{flex:none}
+@media print{body{display:none!important}}
+</style></head><body><div class="exp" id="exp"></div><div id="wrap">${body}</div><div id="wm"></div><script>${js.replace(/<\/script/g,'<\\/script')}<\/script></body></html>`;
+  return doc;
+}
+let readyHtml=null;
+$('ihBtn').onclick=async e=>{
+  const btn=e.currentTarget; if(!Q.items.length){status('pdfStatus','أضف بنود أولاً.',true);return;}
+  if(!downloads){status('pdfStatus','التحميل غير متاح في هذا العرض.',true);return;}
+  const fn=`تسعيرة-${Q.n}${Q.c.n?'-'+Q.c.n.replace(/[\\/:*?"<>|]/g,''):''}.html`;
+  if(readyHtml){ try{ await downloads.save({filename:fn,data:readyHtml}); status('pdfStatus','✓ انحفظ '+fn); }catch(err){ status('pdfStatus',DL_ERR[err?.code]||('ما انحفظ ('+(err?.code||'خطأ')+')'),true); } readyHtml=null; btn.textContent='تحميل التسعيرة التفاعلية (عداد ١٠ أيام)'; return; }
+  btn.disabled=true; btn.textContent='جاري التجهيز…';
+  try{ readyHtml=new Blob([await interactiveHtml()],{type:'text/html'}); btn.textContent='احفظ الملف الآن ⬇'; status('pdfStatus','الصفحة جاهزة. اضغط «احفظ الملف الآن».'); }
+  catch(err){ status('pdfStatus','تعذر التجهيز: '+(err?.message||err),true); btn.textContent='تحميل التسعيرة التفاعلية (عداد ١٠ أيام)'; }
+  btn.disabled=false;
+};
+
 $('pdfPreview').onclick=async()=>{
   if(!Q.items.length){status('pdfStatus','أضف بنود أولاً.',true);return;}
   const pages=await buildPages(); const body=$('dlgBody'); body.innerHTML='';
