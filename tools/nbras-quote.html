@@ -242,7 +242,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٧</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٨</span></div>
   </header>
 
   <div class="layout">
@@ -1097,7 +1097,7 @@ $('dlgSave').onclick=e=>savePdf(e.currentTarget);
 async function interactiveHtml(){
   const saved=Q.pkSel, multi=!!Q.usePk, idxs=multi?S.pk.map((_,i)=>i):[null];
   const sets=[]; 
-  for(const i of idxs){ if(multi) Q.pkSel=i; const pages=await buildPages(); sets.push(pages.map(p=>p.outerHTML.replace(/ data-href="[^"]*"/g,' data-x="1"')).join('\n')); }
+  for(const i of idxs){ if(multi) Q.pkSel=i; const pages=await buildPages(); sets.push(pages.map(p=>{ p.querySelectorAll('.it .pic').forEach(e=>e.remove()); return p.outerHTML.replace(/ data-href="[^"]*"/g,' data-x="1"'); }).join('\n')); }
   Q.pkSel=saved;
   let css=''; for(const ss of document.styleSheets){ try{ for(const r of ss.cssRules){ if(r.selectorText&&r.selectorText.includes('.pg')) css+=r.cssText+'\n'; } }catch(e){} }
   let dl=''; try{ if((S.co.viewUrl||'').trim()) dl=await designLink(); }catch(e){}
@@ -1115,6 +1115,7 @@ function showPk(i){ sel=i; document.querySelectorAll('.pkset').forEach(e=>e.styl
   const p=D.pk[i]; if($('chosen')) $('chosen').innerHTML='الباقة المختارة: <b>'+p.n+'</b> · الإجمالي <b>'+nf(p.g)+' ر.س</b> شامل الضريبة'; fit(); }
 function msgText(){ const p=D.pk[sel]; return 'السلام عليكم، أرغب باعتماد '+(D.pk.length>1?'باقة «'+p.n+'» ':'')+'لعرض السعر رقم '+D.q+' بإجمالي '+nf(p.g)+' ر.س شامل الضريبة.\nالاسم: '+D.n; }
 function loadScript(src){ return new Promise((ok,no)=>{ if(document.querySelector('script[src="'+src+'"]')) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('lib')); document.head.append(s); }); }
+function showDl(){ if(!D.dl) return; const a=$('dlk'); a.href=D.dl; a.style.display='block'; }
 async function sendPdf(){
   const btn=$('sendBtn'), st=$('sendSt'); btn.disabled=true; st.textContent='جاري تجهيز ملف الـ PDF…';
   try{
@@ -1124,23 +1125,21 @@ async function sendPdf(){
     for(let i=0;i<pages.length;i++){ const cv=await html2canvas(pages[i],{scale:1.5,backgroundColor:'#ffffff',useCORS:true,logging:false}); const ph=595.28*cv.height/cv.width; if(i) pdf.addPage([595.28,ph]); else pdf.internal.pageSize.height=ph; pdf.addImage(cv.toDataURL('image/jpeg',0.8),'JPEG',0,0,595.28,ph); }
     pages.forEach((p,i)=>p.style.zoom=zs[i]);
     const blob=pdf.output('blob'), name='عرض-'+D.q+(D.pk.length>1?'-باقة-'+D.pk[sel].n:'')+'.pdf', file=new File([blob],name,{type:'application/pdf'}), msg=msgText();
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],text:msg}); st.textContent='تم. اختر واتساب وأرسله لنا.'; btn.disabled=false; return; }catch(e){ if(e&&e.name==='AbortError'){ st.textContent=''; btn.disabled=false; return; } } }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],text:msg}); st.textContent='تم. اختر واتساب وأرسله لنا.'; showDl(); btn.disabled=false; return; }catch(e){ if(e&&e.name==='AbortError'){ st.textContent=''; btn.disabled=false; return; } } }
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); a.remove();
-    st.textContent='نزل ملف الـ PDF. سنفتح واتساب، أرفق الملف في المحادثة وأرسله.'; setTimeout(()=>{ location.href='https://wa.me/'+D.wa+'?text='+encodeURIComponent(msg+'\n(الملف مرفق)'); },900);
+    st.textContent='نزل ملف الـ PDF. سنفتح واتساب، أرفق الملف في المحادثة وأرسله.'; showDl(); setTimeout(()=>{ location.href='https://wa.me/'+D.wa+'?text='+encodeURIComponent(msg+'\n(الملف مرفق)'); },900);
   }catch(e){ st.textContent='تعذر تجهيز الملف. تأكد من الاتصال وحاول مرة ثانية.'; }
   btn.disabled=false;
 }
 (async()=>{
   fit(); addEventListener('resize',fit);
   const bar=$('bar'); if(D.pk.length>1){ bar.innerHTML=D.pk.map((p,i)=>'<button class="pkb" data-pk="'+i+'"><span>'+p.n+'</span><b>'+nf(p.g)+'</b></button>').join(''); bar.querySelectorAll('.pkb').forEach(b=>b.onclick=()=>showPk(+b.dataset.pk)); } else bar.style.display='none';
-  if(D.dl){ const a=$('dlk'); a.href=D.dl; a.target='_blank'; a.rel='noopener'; a.style.display='block'; }
   $('sendBtn').onclick=sendPdf; showPk(D.rec);
-  const now=await clock(), oend=D.t+D.vd*86400000, dend=D.t+30*60000, ex=$('exp');
-  const hideDesigns=()=>{ document.querySelectorAll('.pg .pic').forEach(e=>{ e.innerHTML=''; }); };
+  const now=await clock(), oend=D.t+D.vd*86400000, ex=$('exp');
   const tick=()=>{ const l=oend-now();
     if(l<=0){ ex.className='exp end'; ex.textContent='انتهت هذه التسعيرة'; $('wrap').innerHTML='<div style="background:#fff;border-radius:16px;padding:28px;margin:12vh 14px;text-align:center"><h2>انتهت هذه التسعيرة</h2><p>تواصل معنا لإصدار تسعيرة جديدة.</p></div>'; bar.style.display='none'; $('sendbox').style.display='none'; return; }
     const s=Math.floor(l/1000); ex.innerHTML='هذه التسعيرة تنتهي خلال <bdi>'+Math.floor(s/86400)+' يوم</bdi> <bdi dir="ltr">'+pad(Math.floor(s%86400/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)+'</bdi>';
-    if(now()>=dend) hideDesigns(); setTimeout(tick,1000); };
+    setTimeout(tick,1000); };
   tick(); document.documentElement.style.setProperty('--eh',ex.offsetHeight+'px');
   const away=()=>document.body.classList.add('away'), back=()=>{ if(!document.hidden) document.body.classList.remove('away'); };
   document.addEventListener('visibilitychange',()=>document.hidden?away():back()); addEventListener('blur',away); addEventListener('focus',back); addEventListener('pagehide',away);
@@ -1160,7 +1159,7 @@ body{margin:0;background:#7b8590;font-family:"IBM Plex Sans Arabic",Tahoma,sans-
 .pkb{flex:1;font:inherit;border:1.5px solid #d7dee5;background:#fff;border-radius:12px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.25}
 .pkb span{font-size:.85rem;color:#3d4955}.pkb b{font-size:1rem;color:#2b2f8f;font-variant-numeric:tabular-nums}
 .pkb.on{border-color:#e8812a;background:#fff7ef;box-shadow:0 0 0 2px rgba(232,129,42,.25)}
-#dlk{display:none;margin:10px 12px 0;text-align:center;text-decoration:none;background:#2b2f8f;color:#fff;border-radius:12px;padding:10px;font-weight:700}
+#dlk{display:none;margin:12px 0 0;text-align:center;text-decoration:none;background:#2b2f8f;color:#fff;border-radius:12px;padding:10px;font-weight:700}
 #wrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0 8px;transition:filter .15s}
 #sendbox{margin:0 12px 28px;background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 8px 24px rgba(20,26,34,.12);-webkit-user-select:auto;user-select:auto}
 #sendbox h3{margin:0 0 6px;color:#2b2f8f}
@@ -1170,8 +1169,8 @@ body{margin:0;background:#7b8590;font-family:"IBM Plex Sans Arabic",Tahoma,sans-
 body.away #wrap,body.away #bar{filter:blur(24px)}
 .pg{flex:none}
 @media print{body{display:none!important}}
-</style></head><body><div class="exp" id="exp"></div><div id="bar"></div><a id="dlk">شاهد التصاميم بالصور</a><div id="wrap">${body}</div>
-<div id="sendbox"><h3>اعتماد الباقة</h3><div id="chosen"></div><div style="font-size:.85rem;color:#5d6b78;margin-top:4px">اختر الباقة من الأعلى، ثم أرسل لنا ملف الـ PDF للباقة اللي تبي نعتمدها.</div><button id="sendBtn">إرسال الباقة المختارة كملف PDF لواتساب</button><div id="sendSt"></div></div>
+</style></head><body><div class="exp" id="exp"></div><div id="bar"></div><div id="wrap">${body}</div>
+<div id="sendbox"><h3>اعتماد الباقة</h3><div id="chosen"></div><div style="font-size:.85rem;color:#5d6b78;margin-top:4px">اختر الباقة من الأعلى، ثم أرسل لنا ملف الـ PDF للباقة اللي تبي نعتمدها.</div><button id="sendBtn">إرسال الباقة المختارة كملف PDF لواتساب</button><div id="sendSt"></div><a id="dlk" target="_blank" rel="noopener">شاهد تصاميم باقتك بالصور</a></div>
 <script>${js.replace(/<\/script/g,'<\\/script')}<\/script></body></html>`;
   return doc;
 }
