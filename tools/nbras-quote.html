@@ -1097,7 +1097,7 @@ $('dlgSave').onclick=e=>savePdf(e.currentTarget);
 async function interactiveHtml(){
   const saved=Q.pkSel, multi=!!Q.usePk, idxs=multi?S.pk.map((_,i)=>i):[null];
   const sets=[]; 
-  for(const i of idxs){ if(multi) Q.pkSel=i; const pages=await buildPages(); sets.push(pages.map(p=>{ p.querySelectorAll('.it .pic').forEach(e=>e.remove()); return p.outerHTML.replace(/ data-href="[^"]*"/g,' data-x="1"'); }).join('\n')); }
+  for(const i of idxs){ if(multi) Q.pkSel=i; const pages=await buildPages(); sets.push(pages.map(p=>p.outerHTML.replace(/ data-href="[^"]*"/g,' data-x="1"')).join('\n')); }
   Q.pkSel=saved;
   let css=''; for(const ss of document.styleSheets){ try{ for(const r of ss.cssRules){ if(r.selectorText&&r.selectorText.includes('.pg')) css+=r.cssText+'\n'; } }catch(e){} }
   let dl=''; try{ if((S.co.viewUrl||'').trim()) dl=await designLink(); }catch(e){}
