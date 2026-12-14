@@ -242,7 +242,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٦</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٧</span></div>
   </header>
 
   <div class="layout">
@@ -535,7 +535,7 @@ function specText(it,pkIdx){
   if(COLORS[it.cl]) t=t.replace(/اللون:\s*[^\n]+/,'اللون: '+COLORS[it.cl][0]);
   { const px=(Q.pkTx&&Q.pkTx[pkIdx!=null?pkIdx:recIdx()])||null; t=t.replace(/\{TH\}/g,px?px.th:'١.٨ ملي').replace(/\{ASM\}/g,px?px.asm:'(تجميع براغي)').replace(/\{WAR\}/g,px?(px.war||''):'- ٥ سنوات على تسريب الماء والغبار وشغل اليد'); }
   if(!it.spEdited&&DESIGN_NOTE[it.tp]) t+='\n'+DESIGN_NOTE[it.tp];
-  if(!it.spEdited&&(it.tp==='flap'||stOf(it).k==='swing'&&it.k==='window')){ const big=it.rows.some(r=>Math.max(+r[0]||0,+r[1]||0)>120); t=t.replace('فريم مفصلي بسماكة','فريم مفصلي '+(big?'٤×١٠':'٤×٤')+' سم بسماكة'); }
+  // casement section size is not printed: it depends on the window size
   const TH={'1.5':'١.٥','1.8':'١.٨','2.0':'٢','2.5':'٢.٥','3.0':'٣'}, ar=TH[thFor(it,pkIdx)];
   if(ar){ // aluminium lines only — glass thickness (١٨ / ٢٤ ملي) is never touched
     t=t.split('\n').map(l=>/زجاج|جلاص/.test(l)?l:l.replace(/([١٢٣](?:[.٫][٠-٩])?|[123](?:\.[0-9])?)(?![٠-٩0-9])(\s*مل[يى])/g,ar+'$2')).join('\n'); }
