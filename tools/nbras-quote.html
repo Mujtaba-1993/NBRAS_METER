@@ -242,7 +242,7 @@ header.hero::after{content:"";position:absolute;left:-90px;bottom:-230px;width:4
         <button class="hbtn" id="saveNow" title="Ctrl+S">حفظ</button>
       </div>
     </div>
-    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤١</span></div>
+    <div class="hero-meta"><span class="chipq" id="qnoPill">—</span><span id="storePill">محفوظ في هذا الجهاز</span><span title="رقم نسخة الأداة">نسخة ٤٢</span></div>
   </header>
 
   <div class="layout">
@@ -904,8 +904,10 @@ const TERMS=[
  ['٧. حقوق المؤسسة في حالة عدم السداد',['في حال تأخر العميل عن السداد في المواعيد المحددة، يحق للمؤسسة:','>إيقاف العمل فوراً حتى يتم السداد الكامل.','>استرداد المنتجات التي لم يتم سداد قيمتها بالكامل.','>تحميل العميل أي تكاليف إضافية ناتجة عن التأخير، مثل ارتفاع أسعار الزجاج أو الإكسسوارات.']],
  ['٨. الضمانات والصيانة',['جميع المنتجات مشمولة بضمان على الإكسسوارات والزجاج والألمنيوم وفقاً لشروط الشركات المصنعة.','المؤسسة تضمن جودة التركيب، وأي عيوب ناتجة عن التركيب يتم إصلاحها مجاناً خلال فترة الضمان.','لا يشمل الضمان سوء الاستخدام أو أي تعديلات خارجية يقوم بها العميل دون الرجوع إلى المؤسسة.']]
 ];
+const expDate=(en)=>new Date(addDays(Q.d,VALID())+'T12:00:00').toLocaleDateString(en?'en-GB':'ar-SA-u-nu-latn-ca-gregory',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function pdfBlocks(){
   const sel=curPk(), t=totals(sel), B=[];
+  B.push(`<div style="background:#fff7ef;border:1.5px solid #e8812a;border-radius:10px;padding:7px 14px;font-weight:700;text-align:center;font-size:13px">هذه التسعيرة تنتهي في ${esc(expDate(false))}</div>`);
   B.push(`<div class="hero"><div><span>العميل</span><b>${esc(Q.c.n||'—')}</b></div><div><span>المشروع</span><b>${esc(Q.project||'—')}</b></div>
     <div><span>الجوال</span><b dir="ltr">${esc(Q.c.p||'—')}</b></div><div><span>صلاحية العرض</span><b>${arNum(VALID())} أيام · حتى ${esc(addDays(Q.d,VALID()))}</b></div></div>`);
   B.push(`<h3>ملخص البنود${sel!=null?` — باقة ${esc(S.pk[sel].n)}`:''}</h3>`);
@@ -921,7 +923,7 @@ function pdfBlocks(){
   if(notes.length) B.push(`<div class="cta" style="background:#f3f5f8;border-color:#2b2f8f"><b>ملاحظة على التصاميم</b>${notes.map(tp=>`<div>• ${tp==='ext'?'الأبواب الخارجية':'أبواب دورات المياه'}: السعر على التصميم الستاندر (${tp==='ext'?'زجاج كامل أو قواطع أو صاج سادة':'زجاج مرمل مع شفاف'})، والتصاميم الثانية تزيد السعر حسب التصميم.</div>`).join('')}</div>`);
   if(Q.usePk) B.push(`<div><h3 style="margin-bottom:8px">الباقات المتاحة</h3><div class="pkt">${S.pk.map((p,i)=>`<div class="${p.rec?'rec':''}"><b>${esc(p.n)}${p.rec?' · الأكثر طلباً':''}</b><div class="p">${sar(totals(i).grand)} ر.س</div><div style="font-size:10px;color:#5d6b78">شامل الضريبة</div><ul>${p.d.split('|').filter(x=>Q.items.some(it=>it.k==='door')||!/أبواب|دفاش/.test(x)).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></div>`);
   if(lastLink){ const cl=clientLink(), sh=cl!==lastLink; B.push(`<div class="cta" data-href="${esc(cl)}" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:14px">اختر باقتك</b><div style="font-size:10.5px;color:#5d6b78">شاهد التصاميم والمواصفات واعتمد الباقة المناسبة بضغطة${sh?` · <span dir="ltr">${esc(cl.replace(/^https:\/\//,''))}</span>`:''}</div></div><span style="display:flex;align-items:center;gap:10px">${qrImg(cl)}<span style="background:#e8812a;color:#1b1206;border-radius:8px;padding:6px 14px;font-weight:600;white-space:nowrap">اضغط أو صوّر الباركود</span></span></div>`); }
-  if(Q._dl) B.push(`<div class="cta" data-href="${esc(Q._dl)}" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:14px">شاهد تصاميمك بالصور</b><div style="font-size:10.5px;color:#5d6b78">الرابط شخصي وصالح ٣٠ دقيقة فقط من لحظة إرسال العرض، وبعدها تختفي التصاميم منه. داخل الرابط عداد حي لمدة العرض (${arNum(VALID())} أيام) يعدّ تنازلياً.</div></div><span style="background:#2b2f8f;color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;white-space:nowrap">افتح التصاميم ←</span></div>`);
+  if(Q._dl) B.push(`<div class="cta" data-href="${esc(Q._dl)}" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:14px">شاهد تصاميمك بالصور</b><div style="font-size:10.5px;color:#5d6b78">افتح الرابط لمعاينة تصاميم عرضك بالصور.</div></div><span style="background:#2b2f8f;color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;white-space:nowrap">افتح التصاميم ←</span></div>`);
   let firstCard=true;
   Q.items.forEach((it,i)=>{
     const r=it.u==='pc'?'':`<table style="margin-top:6px"><thead><tr><th>#</th><th>العرض سم</th><th>الارتفاع سم</th><th>العدد</th></tr></thead><tbody>${it.rows.map((x,j)=>`<tr><td>${j+1}</td><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table>`;
@@ -966,6 +968,7 @@ const EN_TERMS=[
 ];
 function pdfBlocksEN(){
   const B=[], t=enTot(), tiers=enTiers();
+  B.push(`<div style="background:#fff7ef;border:1.5px solid #e8812a;border-radius:10px;padding:7px 14px;font-weight:700;text-align:center;font-size:13px">This quotation expires on ${esc(expDate(true))}</div>`);
   B.push(`<div class="hero"><div><span>Client</span><b>${esc(Q.c.n||'—')}</b></div><div><span>Project</span><b>${esc(Q.project||'—')}</b></div>
     <div><span>In reply to</span><b>${esc(Q.rfq||'—')}</b></div><div><span>Validity</span><b>${VALID()} days · until ${esc(addDays(Q.d,VALID()))} · prices in SAR</b></div></div>`);
   B.push(`<h3>Summary of items</h3>`);
@@ -983,7 +986,7 @@ function pdfBlocksEN(){
     <div class="g"><span>Total</span><span>${fmtN(t.grand)} SAR</span></div></div>`);
   if(tiers.length) B.push(`<div><h3 style="margin-bottom:8px">Available options</h3><div class="pkt">${tiers.map((x,i)=>`<div class="${i===(Q.tierSel??1)?'rec':''}"><b>${esc(x.n)}${i===(Q.tierSel??1)?' · quoted above':''}</b><div class="p">${fmtN(x.grand)} SAR</div><div style="font-size:10px;color:#5d6b78">incl. VAT</div><ul><li>Glazed windows at ${fmtN(x.r)} SAR per m²</li>${x.dr?`<li>Doors at ${fmtN(x.dr)} SAR per m²</li>`:''}${x.th?`<li>Window profiles ${esc(x.th)} mm thick</li>`:''}${x.door?`<li>${esc(x.door)}</li>`:''}${x.asm?`<li>${esc(x.asm)}</li>`:''}</ul></div>`).join('')}</div></div>`);
   (Q.enSpec||[]).forEach(([hd,ls])=>B.push(`<div class="terms"><h3 style="margin-bottom:4px;font-size:13px">${esc(hd)}</h3>${ls.map(l=>`<p>• ${esc(l)}</p>`).join('')}</div>`));
-  if(Q._dl) B.push(`<div class="cta" data-href="${esc(Q._dl)}" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:14px">View your designs as images</b><div style="font-size:10.5px;color:#5d6b78">Personal link, valid for 30 minutes only from the time the quotation is sent. The designs are removed from it afterwards. The page also shows a live countdown of the ${VALID()}-day offer.</div></div><span style="background:#2b2f8f;color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;white-space:nowrap">Open designs →</span></div>`);
+  if(Q._dl) B.push(`<div class="cta" data-href="${esc(Q._dl)}" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b style="font-size:14px">View your designs as images</b><div style="font-size:10.5px;color:#5d6b78">Open the link to view your designs as images.</div></div><span style="background:#2b2f8f;color:#fff;border-radius:8px;padding:6px 14px;font-weight:600;white-space:nowrap">Open designs →</span></div>`);
   B.push(`<h3>Designs and specifications</h3>`);
   Q.items.forEach((it,i)=>{
     if(it.u==='pc') return;
@@ -1052,8 +1055,8 @@ async function pagesToPdf(pages){
   if(!window.html2canvas||!window.jspdf) throw new Error('مكتبة الـ PDF ما تحمّلت.');
   const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true});
   for(let i=0;i<pages.length;i++){
-    const cv=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
-    if(i) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,595.28,841.89);
+    const cv=await html2canvas(pages[i],{scale:1.5,backgroundColor:'#ffffff',useCORS:true,logging:false});
+    if(i) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg',0.8),'JPEG',0,0,595.28,841.89);
     const k=595.28/794, pr=pages[i].getBoundingClientRect();
     pages[i].querySelectorAll('[data-href]').forEach(a=>{const r=a.getBoundingClientRect(); pdf.link((r.left-pr.left)*k,(r.top-pr.top)*k,r.width*k,r.height*k,{url:a.dataset.href});});
   }
