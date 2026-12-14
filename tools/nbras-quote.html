@@ -808,6 +808,10 @@ async function deflate(str){
 async function designLink(){
   const base=(S.co.viewUrl||'').trim()||(site()+'view.html');
   const d={t:Date.now(),ot:Date.now(),vd:VALID(),q:Q.n,n:Q.c.n,p:Q.c.p,pr:Q.project||'',i:Q.items.filter(it=>it.u!=='pc').map(it=>({t:it.en||it.t,k:it.k,s:it.s,cl:it.cl,th:it.th,mv:it.mv,mh:it.mh,rows:it.rows,loc:it.loc||''}))};
+  const sel=curPk(), tt=totals(sel), fct=it=>sel==null?1:(it.k==='door'?+pkOf(sel).md:+pkOf(sel).m);
+  d.qt={sel,rows:Q.items.map((it,i)=>({c:code(it,i),t:it.en||it.t,q:it.u==='pc'?+it.pc||0:pcs(it),a:it.u==='m2'?+area(it).toFixed(2):0,r:it.rt,tot:Math.round(line(it)*fct(it))})),sub:Math.round(tt.sub),disc:Math.round(tt.disc),vat:Math.round(tt.vat),grand:Math.round(tt.grand),
+    pk:Q.usePk?S.pk.map((p,i)=>({n:pkOf(i).n,g:Math.round(totals(i).grand),rec:!!p.rec,d:p.d.split('|').filter(x=>Q.items.some(it=>it.k==='door')||!/أبواب|دفاش/.test(x))})):[],
+    co:{n:S.co.name,a:S.co.addr,ph:S.co.phone,v:S.co.vat}};
   const json=JSON.stringify(d), z=await deflate(json);
   return base+'#d='+(z?'z'+b64u(z):'j'+b64u(new TextEncoder().encode(json)));
 }
