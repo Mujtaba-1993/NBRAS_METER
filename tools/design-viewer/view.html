@@ -25,9 +25,17 @@ body.away main,body.away #wm{filter:blur(24px);opacity:0}
 .gone{max-width:520px;margin:18vh auto;text-align:center;padding:24px;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(20,26,34,.08)}
 .gone h2{margin:0 0 8px}
 @media print{body{display:none!important}}
+.offer{max-width:900px;margin:10px auto 0;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;display:none}
+.offer .olab{font-size:.9rem;opacity:.9;margin-bottom:6px}
+.boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;direction:rtl}
+.boxes div{background:#fff;color:#23277a;border-radius:10px;text-align:center;padding:6px 2px}
+.boxes b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.boxes small{font-size:.75rem;color:#5d6b78}
+.offer.end .boxes div{background:#f3dcd8;color:#b3372f}
 </style></head><body>
 <header><div class="hin"><img id="lg" alt=""><div><h1 id="ttl">تصاميم عرض السعر</h1><small id="sub"></small></div></div>
-<div class="timer"><span>الرابط خاص بك وينتهي تلقائياً</span><span>المتبقي <b id="left">--:--</b></span></div></header>
+<div class="timer"><span>الرابط خاص بك وينتهي تلقائياً</span><span>المتبقي <b id="left">--:--</b></span></div>
+<div class="offer" id="offer"><div class="olab" id="olab">العرض ساري لمدة</div><div class="boxes"><div><b id="od">--</b><small>يوم</small></div><div><b id="oh">--</b><small>ساعة</small></div><div><b id="om">--</b><small>دقيقة</small></div><div><b id="os">--</b><small>ثانية</small></div></div></div></header>
 <main id="main"></main><div class="note" id="nt">هذه التصاميم للمعاينة فقط. الرابط شخصي، وتنتهي صلاحيته بعد ٣٠ دقيقة من إصداره، وبعدها تختفي التصاميم. للطلب أو التعديل تواصل معنا واتساب.</div>
 <div id="wm"></div>
 <script>
@@ -77,7 +85,7 @@ async function decode(){ const m=location.hash.match(/^#d=([zj])(.+)$/); if(!m) 
 // time: server clock (Date header) + monotonic counter, so changing the phone clock does not extend the link
 async function clock(){ let base=Date.now(); try{ const r=await fetch(location.pathname+'?_='+Math.random(),{method:'HEAD',cache:'no-store'}); const d=r.headers.get('date'); if(d) base=Date.parse(d)||base; }catch(e){}
   const p0=performance.now(); return ()=>base+(performance.now()-p0); }
-function gone(msg){ document.body.className=''; document.body.innerHTML='<div class="gone"><h2>'+msg[0]+'</h2><p>'+msg[1]+'</p></div>'; }
+function gone(msg){ document.body.classList.remove('away'); $('main').innerHTML='<div class="gone"><h2>'+msg[0]+'</h2><p>'+msg[1]+'</p></div>'; $('nt').style.display='none'; $('wm').style.display='none'; document.querySelector('.timer').style.display='none'; }
 function watermark(d){ const txt=(d.n||'')+'  '+(d.p||'')+'  '+(d.q||''); const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><text x="20" y="120" transform="rotate(-24 160 100)" font-size="17" font-family="Tahoma,sans-serif" fill="#141a22">'+esc(txt)+'</text></svg>';
   $('wm').style.backgroundImage='url("data:image/svg+xml;utf8,'+encodeURIComponent(svg)+'")'; }
 function render(d){ $('ttl').textContent='تصاميم عرض رقم '+(d.q||''); $('sub').textContent=(d.n?d.n+' · ':'')+(d.pr||''); watermark(d);
@@ -87,12 +95,19 @@ function render(d){ $('ttl').textContent='تصاميم عرض رقم '+(d.q||'')
 (async()=>{
   let d; try{ d=await decode(); }catch(e){}
   if(!d||!d.t||!Array.isArray(d.i)) return gone(['رابط غير صالح','تواصل معنا لإرسال الرابط من جديد.']);
-  const key='nb_gone_'+d.t; try{ if(localStorage.getItem(key)) return gone(['انتهت صلاحية الرابط','انتهت مدة ٣٠ دقيقة وأُخفيت التصاميم. تواصل معنا لإرسال رابط جديد.']); }catch(e){}
-  const now=await clock(), end=d.t+MIN*60000;
-  if(now()>=end){ try{localStorage.setItem(key,'1')}catch(e){} return gone(['انتهت صلاحية الرابط','انتهت مدة ٣٠ دقيقة وأُخفيت التصاميم. تواصل معنا لإرسال رابط جديد.']); }
+  const now=await clock();
+  // live offer countdown: starts when the quotation is sent, runs for the offer period on the server clock
+  const ot=d.ot||d.t, oend=ot+(d.vd||10)*86400000, off=$('offer'); off.style.display='block';
+  const pad=n=>String(n).padStart(2,'0');
+  const otick=()=>{ const l=oend-now(); if(l<=0){ off.classList.add('end'); $('olab').textContent='انتهت مدة العرض'; ['od','oh','om','os'].forEach(i=>$(i).textContent='00'); return; }
+    const s=Math.floor(l/1000); $('od').textContent=Math.floor(s/86400); $('oh').textContent=pad(Math.floor(s%86400/3600)); $('om').textContent=pad(Math.floor(s%3600/60)); $('os').textContent=pad(s%60); setTimeout(otick,1000); }; otick();
+  const GONE=['انتهت صلاحية رابط التصاميم','انتهت مدة ٣٠ دقيقة وأُخفيت التصاميم. تواصل معنا لإرسال رابط جديد. مدة العرض أعلاه ما زالت تعدّ.'];
+  const key='nb_gone_'+d.t; try{ if(localStorage.getItem(key)) return gone(GONE); }catch(e){}
+  const end=d.t+MIN*60000;
+  if(now()>=end){ try{localStorage.setItem(key,'1')}catch(e){} return gone(GONE); }
   render(d);
-  const tick=()=>{ const l=end-now(); if(l<=0){ try{localStorage.setItem(key,'1')}catch(e){} return gone(['انتهت صلاحية الرابط','انتهت مدة ٣٠ دقيقة وأُخفيت التصاميم. تواصل معنا لإرسال رابط جديد.']); }
-    const s=Math.floor(l/1000); $('left').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); setTimeout(tick,500); }; tick();
+  const tick=()=>{ const l=end-now(); if(l<=0){ try{localStorage.setItem(key,'1')}catch(e){} return gone(GONE); }
+    const s=Math.floor(l/1000); $('left').textContent=pad(Math.floor(s/60))+':'+pad(s%60); setTimeout(tick,500); }; tick();
   // deterrents (they raise the effort, they cannot stop a photo of the screen)
   const away=()=>document.body.classList.add('away'), back=()=>{ if(!document.hidden) document.body.classList.remove('away'); };
   document.addEventListener('visibilitychange',()=>document.hidden?away():back()); window.addEventListener('blur',away); window.addEventListener('focus',back); window.addEventListener('pagehide',away);
@@ -100,4 +115,5 @@ function render(d){ $('ttl').textContent='تصاميم عرض رقم '+(d.q||'')
   document.addEventListener('keydown',e=>{ const k=(e.key||'').toLowerCase(); if(k==='printscreen'||((e.ctrlKey||e.metaKey)&&['p','s','c'].includes(k))||(e.metaKey&&e.shiftKey)){ e.preventDefault(); away(); setTimeout(back,1500); try{navigator.clipboard.writeText('')}catch(_){} } });
   window.addEventListener('beforeprint',away);
 })();
+;
 </script></body></html>
